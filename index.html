@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mes applis</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b5c4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mes applis">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<style>
+:root{color-scheme:light dark;--fond:#f1f3f2;--carte:#fff;--txt:#141a18;--gris:#5a6560;--trait:#d9dedb}
+@media(prefers-color-scheme:dark){:root{--fond:#101312;--carte:#1b1f1d;--txt:#edf0ee;--gris:#a0aaa5;--trait:#313835}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:auto;padding:calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+h1{margin:0;font-size:32px;letter-spacing:-.01em}.sous{margin:2px 0 22px;color:var(--gris)}
+.app{background:var(--carte);border-radius:20px;padding:16px;margin-bottom:14px}
+.haut{display:flex;gap:14px;align-items:center}.haut img{width:56px;height:56px;border-radius:14px;flex:none;background:var(--c)}
+h2{margin:0;font-size:19px;line-height:1.2}.haut p{margin:3px 0 0;color:var(--gris);font-size:15px}
+.boutons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+button,.b{font:inherit;font-size:15px;font-weight:600;color:inherit;min-height:48px;padding:6px;border-radius:13px;border:1px solid var(--trait);background:none;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.fort{background:var(--c);border-color:var(--c);color:#fff}:focus-visible{outline:3px solid #2f8f76;outline-offset:2px}
+@media(max-width:440px){.boutons{grid-template-columns:repeat(2,1fr)}}
+.vide{text-align:center;color:var(--gris);padding:48px 16px}
+#bulle{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);padding:11px 18px;border-radius:13px;background:var(--txt);color:var(--fond);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}#bulle.vu{opacity:1}
+/* QR code toujours sur fond blanc, pour être lu au soleil */
+#qr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#fff;color:#111}#qr.vu{display:flex}
+#qr h2{font-size:24px}#qr p{margin:6px 0 18px;color:#555;overflow-wrap:anywhere}#dessin{width:min(82vw,60vh,420px)}#dessin svg{display:block;width:100%;height:auto}#qr button{margin-top:22px;min-width:200px;background:#111;color:#fff}
+</style>
+</head>
+<body>
+<main><h1>Mes applis</h1><p class="sous">Ouvre une appli, ou envoie-la à un proche.</p><div id="liste"></div></main>
+<div id="qr" role="dialog" aria-modal="true" aria-labelledby="qrNom"><h2 id="qrNom"></h2><p id="qrLien"></p><div id="dessin"></div><button id="fermer">Fermer</button></div>
+<div id="bulle" role="status"></div>
+<script src="lib/qrcode.js"></script>
+<script>
+{
+const BASE = 'https://fettahmed.github.io/';
+/* UNE LIGNE PAR APPLI, par exemple :
+   { id: 'courses', nom: 'Mes courses', desc: 'La liste de la semaine.', c: '#0b5c4a' },
+   id = nom du dépôt GitHub. Cette page est PUBLIQUE : aucun code secret, aucune info privée ici.
+   Appli hébergée ailleurs : ajouter url: 'https://…' et icone: 'icones/nom.png'. */
+const APPS = [
+  { id: 'courses', nom: 'Mes courses', desc: 'La liste à cocher au magasin.', c: '#1f7a4d' },
+];
+const $ = (id) => document.getElementById(id);
+const h = (s) => String(s).replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+const lien = (a) => a.url || BASE + a.id + '/';
+$('liste').innerHTML = APPS.length ? APPS.map((a, i) => `<section class="app" style="--c:${h(a.c)}"><div class="haut"><img src="${h(a.icone || a.id + '/icone-192.png')}" alt=""><div><h2>${h(a.nom)}</h2><p>${h(a.desc)}</p></div></div>
+  <div class="boutons"><a class="b fort" href="${h(lien(a))}" target="_blank" rel="noopener">Ouvrir</a><button data-f="envoyer" data-i="${i}">Envoyer</button><button data-f="qr" data-i="${i}">QR code</button><button data-f="copier" data-i="${i}">Copier</button></div></section>`).join('') : '<p class="vide">Aucune appli pour l’instant.<br>Demande à Claude d’en créer une.</p>';
+let m; const bulle = (t) => { $('bulle').textContent = t; $('bulle').className = 'vu'; clearTimeout(m); m = setTimeout(() => { $('bulle').className = ''; }, 2200); };
+const F = {
+  async copier(a) { try { await navigator.clipboard.writeText(lien(a)); bulle('Lien copié'); } catch { prompt('Copie ce lien :', lien(a)); } },
+  async envoyer(a) { if (!navigator.share) return F.copier(a); try { await navigator.share({ title: a.nom, text: a.nom + ' : ' + a.desc, url: lien(a) }); } catch (e) { if (e.name !== 'AbortError') F.copier(a); } },
+  qr(a) { const q = qrcode(0, 'M'); q.addData(lien(a)); q.make(); $('dessin').innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); $('qrNom').textContent = a.nom; $('qrLien').textContent = lien(a); $('qr').className = 'vu'; $('fermer').focus(); },
+};
+$('liste').onclick = (e) => { const b = e.target.closest('button[data-f]'); if (b) F[b.dataset.f](APPS[b.dataset.i]); };
+$('fermer').onclick = () => { $('qr').className = ''; };
+/* Mise à jour automatique à chaque retour sur la page (une fois par minute au plus, jamais pendant un QR code).
+   Pas de service worker ici : à la racine du site, il prendrait la main sur toutes les autres applis. */
+const MOI = document.currentScript.textContent; let dernier = 0;
+async function verifier() {
+  if (!location.protocol.startsWith('http') || document.hidden || Date.now() - dernier < 5000) return; dernier = Date.now();
+  try {
+    const r = await fetch(location.pathname, { cache: 'reload' });
+    if (!r.ok || (await r.text()).includes(MOI) || document.hidden || $('qr').className) return;
+    if (Date.now() - Number(sessionStorage.getItem('mesapplis.maj') || 0) < 60000) return;
+    sessionStorage.setItem('mesapplis.maj', Date.now()); location.reload();
+  } catch { /* hors réseau : on garde la page */ }
+}
+document.addEventListener('visibilitychange', verifier); addEventListener('pageshow', verifier);
+}
+</script>
+</body>
+</html>
