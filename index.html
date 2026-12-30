@@ -42,10 +42,12 @@ button,.b{font:inherit;font-size:15px;font-weight:600;color:inherit;min-height:4
 const BASE = 'https://fettahmed.github.io/';
 /* UNE LIGNE PAR APPLI, par exemple :
    { id: 'courses', nom: 'Mes courses', desc: 'La liste de la semaine.', c: '#0b5c4a' },
+  { id: 'courses-premium', nom: 'Courses Premium', desc: 'Dictez vos courses au micro : rayons et magasins se rangent tout seuls.', c: '#0d4f38' },
    id = nom du dépôt GitHub. Cette page est PUBLIQUE : aucun code secret, aucune info privée ici.
    Appli hébergée ailleurs : ajouter url: 'https://…' et icone: 'icones/nom.png'. */
 const APPS = [
   { id: 'courses', nom: 'Mes courses', desc: 'Liste par rayon et par magasin, placards et menus.', c: '#1c7d54' },
+  { id: 'courses-premium', nom: 'Courses Premium', desc: 'Dictez vos courses au micro : rayons et magasins se rangent tout seuls.', c: '#0d4f38' },
 ];
 const $ = (id) => document.getElementById(id);
 const h = (s) => String(s).replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
